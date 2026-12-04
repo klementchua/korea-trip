@@ -1,12 +1,15 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
+import { getMeta } from '../../db/db';
+import { deleteCustomDish } from '../../db/dishes';
 import { addPhotos } from '../../db/photos';
-import type { Dish } from '../../types';
+import type { CustomDish, Dish, PlayerId } from '../../types';
 import { Icon } from '../Icon';
 import { usePhotos } from '../PhotoGallery';
 import { PhotoPicker } from '../PhotoPicker';
 import { Sheet } from '../Sheet';
 import { DishArt } from './art/DishArt';
-import { EntryCard } from './EntryCard';
+import { EntryCard } from '../EntryCard';
 import { Stamp } from './StampReveal';
 
 interface Props {
@@ -14,10 +17,17 @@ interface Props {
   onClose: () => void;
 }
 
+function isCustom(dish: Dish): dish is CustomDish {
+  return (dish as CustomDish).custom === true;
+}
+
 export function DishSheet({ dish, onClose }: Props) {
   const photos = usePhotos('dish', dish.id);
+  const me = useLiveQuery(() => getMeta<PlayerId>('player'), []);
   const [reveal, setReveal] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const eaten = photos.length > 0;
+  const mine = isCustom(dish) && !!me && dish.createdBy === me;
 
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -45,7 +55,7 @@ export function DishSheet({ dish, onClose }: Props) {
           <div className="bg-seoul-3 chunk mx-auto w-48 p-2">
             <DishArt artId={dish.artId} silhouette={!eaten} className="size-full" />
           </div>
-          <p>{dish.description}</p>
+          {dish.description && <p>{dish.description}</p>}
           {dish.dare && <p className="bg-sun inline-block px-2 py-1 text-sm font-bold">Optional dare</p>}
           {dish.hint && (
             <p className="text-muted flex gap-2 text-sm">
@@ -65,6 +75,20 @@ export function DishSheet({ dish, onClose }: Props) {
               ))}
             </div>
           )}
+
+          {mine &&
+            (confirmDelete ? (
+              <button
+                onClick={() => void deleteCustomDish(dish.id).then(onClose)}
+                className="text-accent h-11 w-full text-sm font-bold"
+              >
+                Delete this dish?
+              </button>
+            ) : (
+              <button onClick={() => setConfirmDelete(true)} className="text-muted h-11 w-full text-sm font-bold">
+                Delete dish
+              </button>
+            ))}
         </div>
       )}
     </Sheet>

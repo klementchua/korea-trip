@@ -69,6 +69,7 @@ export const SPOTS: Spot[] = [
   // Seoul
   {
     id: 'war-memorial',
+    icon: 'museum',
     cityId: 'seoul',
     name: 'War Memorial of Korea',
     nameKo: '전쟁기념관',
@@ -78,6 +79,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'sungnyemun',
+    icon: 'gate',
     cityId: 'seoul',
     name: 'Sungnyemun Gate',
     nameKo: '숭례문',
@@ -87,6 +89,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'myeongdong-cathedral',
+    icon: 'cathedral',
     cityId: 'seoul',
     name: 'Myeong-dong Cathedral',
     nameKo: '명동성당',
@@ -96,6 +99,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'gwangjang-market',
+    icon: 'market',
     cityId: 'seoul',
     name: 'Gwangjang Market',
     nameKo: '광장시장',
@@ -105,6 +109,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'n-seoul-tower',
+    icon: 'tower',
     cityId: 'seoul',
     name: 'N Seoul Tower',
     nameKo: 'N서울타워',
@@ -114,6 +119,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'changdeokgung',
+    icon: 'palace',
     cityId: 'seoul',
     name: 'Changdeokgung Palace & Secret Garden',
     nameKo: '창덕궁',
@@ -123,6 +129,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'jongmyo',
+    icon: 'shrine',
     cityId: 'seoul',
     name: 'Jongmyo Shrine',
     nameKo: '종묘',
@@ -132,6 +139,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'gyeongbokgung',
+    icon: 'palace',
     cityId: 'seoul',
     name: 'Gyeongbokgung Palace',
     nameKo: '경복궁',
@@ -141,6 +149,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'seoul-city-wall',
+    icon: 'fortress',
     cityId: 'seoul',
     name: 'Seoul City Wall (Inwangsan section)',
     nameKo: '한양도성 인왕산구간',
@@ -150,6 +159,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'noryangjin',
+    icon: 'fish',
     cityId: 'seoul',
     name: 'Noryangjin Fisheries Market',
     nameKo: '노량진수산시장',
@@ -159,6 +169,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'national-museum',
+    icon: 'museum',
     cityId: 'seoul',
     name: 'National Museum of Korea',
     nameKo: '국립중앙박물관',
@@ -168,6 +179,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'seodaemun-prison',
+    icon: 'museum',
     cityId: 'seoul',
     name: 'Seodaemun Prison History Hall',
     nameKo: '서대문형무소역사관',
@@ -177,6 +189,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'yonsei',
+    icon: 'campus',
     cityId: 'seoul',
     name: 'Yonsei University',
     nameKo: '연세대학교',
@@ -187,6 +200,7 @@ export const SPOTS: Spot[] = [
   // Seoul (outskirts)
   {
     id: 'namhansanseong',
+    icon: 'fortress',
     cityId: 'seoul',
     name: 'Namhansanseong Fortress',
     nameKo: '남한산성',
@@ -196,16 +210,38 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'dmz',
+    icon: 'memorial',
     cityId: 'dmz',
-    name: 'DMZ',
+    name: 'Third Tunnel',
     nameKo: '제3땅굴',
-    blurb: 'Tour stops: Panmunjom, the Third Tunnel and Dora Observatory. Pin is at the Third Tunnel.',
-    lat: 37.9164,
-    lng: 126.6986,
+    blurb: 'One of the tunnels dug under the DMZ. The civilian tour stops here.',
+    lat: 37.9167,
+    lng: 126.6983,
+  },
+  {
+    id: 'dora-observatory',
+    icon: 'observatory',
+    cityId: 'dmz',
+    name: 'Dora Observatory',
+    nameKo: '도라전망대',
+    blurb: 'Hilltop lookout over the DMZ, with binoculars into North Korea.',
+    lat: 37.9108,
+    lng: 126.7059,
+  },
+  {
+    id: 'panmunjom',
+    icon: 'gate',
+    cityId: 'dmz',
+    name: 'Panmunjom',
+    nameKo: '판문점',
+    blurb: 'The Joint Security Area on the border. Tours book out.',
+    lat: 37.9556,
+    lng: 126.6766,
   },
   // Suwon
   {
     id: 'hwaseong',
+    icon: 'fortress',
     cityId: 'suwon',
     name: 'Hwaseong Fortress',
     nameKo: '수원화성',
@@ -216,6 +252,7 @@ export const SPOTS: Spot[] = [
   // Gyeongju
   {
     id: 'cheomseongdae',
+    icon: 'observatory',
     cityId: 'gyeongju',
     name: 'Cheomseongdae Observatory',
     nameKo: '첨성대',
@@ -225,6 +262,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'wolji',
+    icon: 'pond',
     cityId: 'gyeongju',
     name: 'Wolji Pond',
     nameKo: '동궁과 월지',
@@ -234,6 +272,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'bulguksa',
+    icon: 'temple',
     cityId: 'gyeongju',
     name: 'Bulguksa Temple',
     nameKo: '불국사',
@@ -243,6 +282,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'seokguram',
+    icon: 'temple',
     cityId: 'gyeongju',
     name: 'Seokguram Grotto',
     nameKo: '석굴암',
@@ -253,16 +293,18 @@ export const SPOTS: Spot[] = [
   // Ulsan
   {
     id: 'ulsan',
+    icon: 'grove',
     cityId: 'ulsan',
-    name: 'Ulsan',
-    nameKo: '울산',
-    blurb: 'Industrial port city with bamboo groves and sea cliffs. Dump your photos here.',
-    lat: 35.5384,
-    lng: 129.3114,
+    name: 'Taehwagang Bamboo Grove',
+    nameKo: '십리대숲',
+    blurb: 'Four kilometres of bamboo along the Taehwa River. Lit up at night.',
+    lat: 35.5461,
+    lng: 129.2956,
   },
   // Busan
   {
     id: 'haedong-yonggungsa',
+    icon: 'temple',
     cityId: 'busan',
     name: 'Haedong Yonggungsa Temple',
     nameKo: '해동용궁사',
@@ -272,6 +314,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'bosu-dong',
+    icon: 'books',
     cityId: 'busan',
     name: 'Bosu-dong Book Alley',
     nameKo: '보수동 책방골목',
@@ -281,6 +324,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'gukje-market',
+    icon: 'market',
     cityId: 'busan',
     name: 'Gukje Market',
     nameKo: '국제시장',
@@ -290,6 +334,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'bupyeong-kkangtong',
+    icon: 'market',
     cityId: 'busan',
     name: 'Bupyeong Kkangtong Market',
     nameKo: '부평깡통시장',
@@ -299,6 +344,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'jagalchi',
+    icon: 'fish',
     cityId: 'busan',
     name: 'Jagalchi Market',
     nameKo: '자갈치시장',
@@ -308,6 +354,7 @@ export const SPOTS: Spot[] = [
   },
   {
     id: 'un-cemetery',
+    icon: 'memorial',
     cityId: 'busan',
     name: 'UN Memorial Cemetery',
     nameKo: '유엔기념공원',
@@ -333,9 +380,11 @@ export const SHORT_LABELS: Record<string, string> = {
   'seodaemun-prison': 'Seodaemun',
   yonsei: 'Yonsei',
   namhansanseong: 'Namhansan',
-  dmz: 'DMZ',
-  ulsan: 'Ulsan',
-  hwaseong: 'Hwaseong',
+  dmz: '3rd Tunnel',
+  'dora-observatory': 'Dora',
+  panmunjom: 'Panmunjom',
+  ulsan: 'Bamboo Grove',
+  hwaseong: 'Fortress',
   cheomseongdae: 'Cheomseongdae',
   wolji: 'Wolji Pond',
   bulguksa: 'Bulguksa',

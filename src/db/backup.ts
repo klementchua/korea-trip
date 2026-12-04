@@ -17,10 +17,14 @@ export async function buildBackupZip(): Promise<File> {
     const blob = await ensureFull(p.id);
     if (blob) files[`photos/${p.id}.jpg`] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }];
   }
+  const dishes = (await db.customDishes.toArray()).filter((d) => !d.deleted);
+  const spots = (await db.customSpots.toArray()).filter((s) => !s.deleted);
   const meta = {
-    version: 2,
+    version: 4,
     exportedAt: new Date().toISOString(),
     photos: live.map(({ thumb: _t, full: _f, ...rest }) => rest),
+    customDishes: dishes,
+    customSpots: spots,
   };
   files['data.json'] = new TextEncoder().encode(JSON.stringify(meta, null, 2));
 

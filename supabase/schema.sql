@@ -95,6 +95,35 @@ create table public.photos (
 create index on public.photos (updated_at);
 create index on public.dex_entries (updated_at);
 
+create table public.custom_dishes (
+  id text primary key,
+  name_en text not null,
+  name_ko text not null default '',
+  description text not null default '',
+  art_id text not null default 'plate',
+  created_by text,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index on public.custom_dishes (updated_at);
+
+create table public.custom_spots (
+  id text primary key,
+  city_id text not null check (city_id in ('seoul', 'suwon', 'gyeongju', 'busan', 'dmz', 'ulsan')),
+  name text not null,
+  name_ko text not null default '',
+  blurb text not null default '',
+  icon text not null,
+  lat double precision not null,
+  lng double precision not null,
+  created_by text,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index on public.custom_spots (updated_at);
+
 -- the photos row is removed; this is only so other phones learn the id is gone
 create table public.photo_deletions (
   id uuid primary key,
@@ -115,6 +144,10 @@ end $$;
 create trigger dex_entries_touch before insert or update on public.dex_entries
   for each row execute function private.touch_updated_at();
 create trigger photos_touch before insert or update on public.photos
+  for each row execute function private.touch_updated_at();
+create trigger custom_dishes_touch before insert or update on public.custom_dishes
+  for each row execute function private.touch_updated_at();
+create trigger custom_spots_touch before insert or update on public.custom_spots
   for each row execute function private.touch_updated_at();
 
 -- who the signed-in member is; used so only they can delete a photo they took
@@ -157,16 +190,61 @@ end $$;
 create trigger photos_record_delete after delete on public.photos
   for each row execute function private.record_photo_deletion();
 
+create function private.guard_custom_dish_owner() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.created_by is distinct from (select private.my_player()) then
+      raise exception 'created_by must be you';
+    end if;
+    return new;
+  end if;
+  if (new.created_by is distinct from old.created_by or new.deleted is distinct from old.deleted)
+     and old.created_by is distinct from (select private.my_player()) then
+    raise exception 'only the creator can delete this dish';
+  end if;
+  return new;
+end $$;
+
+create trigger custom_dishes_owner before insert or update on public.custom_dishes
+  for each row execute function private.guard_custom_dish_owner();
+
+create function private.guard_custom_spot_owner() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.created_by is distinct from (select private.my_player()) then
+      raise exception 'created_by must be you';
+    end if;
+    return new;
+  end if;
+  if (new.created_by is distinct from old.created_by or new.deleted is distinct from old.deleted)
+     and old.created_by is distinct from (select private.my_player()) then
+    raise exception 'only the creator can delete this place';
+  end if;
+  return new;
+end $$;
+
+revoke all on function private.guard_custom_spot_owner() from public;
+grant execute on function private.guard_custom_spot_owner() to authenticated;
+
+create trigger custom_spots_owner before insert or update on public.custom_spots
+  for each row execute function private.guard_custom_spot_owner();
+
 -- ---------------------------------------------------------------- RLS + grants
 alter table public.trip_members enable row level security;
 alter table public.dex_entries enable row level security;
 alter table public.photos enable row level security;
 alter table public.photo_deletions enable row level security;
+alter table public.custom_dishes enable row level security;
+alter table public.custom_spots enable row level security;
 
-revoke all on public.trip_members, public.dex_entries, public.photos, public.photo_deletions from anon, authenticated;
+revoke all on public.trip_members, public.dex_entries, public.photos, public.photo_deletions, public.custom_dishes, public.custom_spots from anon, authenticated;
 grant select on public.trip_members to authenticated;
 grant select, insert, update, delete on public.photos to authenticated;
-grant select, insert, update on public.dex_entries to authenticated;
+grant select, insert, update on public.dex_entries, public.custom_dishes, public.custom_spots to authenticated;
 grant select on public.photo_deletions to authenticated;
 
 create policy "read own membership" on public.trip_members
@@ -192,6 +270,20 @@ create policy "owner deletes photos" on public.photos
   using (taken_by = (select private.my_player()));
 create policy "members read photo deletions" on public.photo_deletions
   for select to authenticated using ((select private.is_member()));
+create policy "members read custom dishes" on public.custom_dishes
+  for select to authenticated using ((select private.is_member()));
+create policy "members insert custom dishes" on public.custom_dishes
+  for insert to authenticated with check ((select private.is_member()));
+create policy "members update custom dishes" on public.custom_dishes
+  for update to authenticated
+  using ((select private.is_member())) with check ((select private.is_member()));
+create policy "members read custom spots" on public.custom_spots
+  for select to authenticated using ((select private.is_member()));
+create policy "members insert custom spots" on public.custom_spots
+  for insert to authenticated with check ((select private.is_member()));
+create policy "members update custom spots" on public.custom_spots
+  for update to authenticated
+  using ((select private.is_member())) with check ((select private.is_member()));
 
 -- ---------------------------------------------------------------- storage
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

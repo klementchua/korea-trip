@@ -1,4 +1,5 @@
 import { db } from '../db/db';
+import type { OutboxOp } from '../types';
 import { BUCKET, supabase } from './supabase';
 
 const photoPath = (id: string) => `${id}.jpg`;
@@ -48,12 +49,59 @@ async function pushPhoto(photoId: string): Promise<boolean> {
   return !after || after.updatedAt === stamp; // edited meanwhile: keep op for another round
 }
 
+async function pushDish(dishId: string): Promise<boolean> {
+  const dish = await db.customDishes.get(dishId);
+  if (!dish) return true;
+  const stamp = dish.updatedAt;
+  const { error } = await supabase!.from('custom_dishes').upsert({
+    id: dish.id,
+    name_en: dish.nameEn,
+    name_ko: dish.nameKo,
+    description: dish.description,
+    art_id: dish.artId,
+    created_by: dish.createdBy ?? null,
+    deleted: dish.deleted,
+    created_at: dish.createdAt,
+  });
+  if (error) throw error;
+  const after = await db.customDishes.get(dish.id);
+  return !after || after.updatedAt === stamp;
+}
+
+async function pushSpot(spotId: string): Promise<boolean> {
+  const spot = await db.customSpots.get(spotId);
+  if (!spot) return true;
+  const stamp = spot.updatedAt;
+  const { error } = await supabase!.from('custom_spots').upsert({
+    id: spot.id,
+    city_id: spot.cityId,
+    name: spot.name,
+    name_ko: spot.nameKo,
+    blurb: spot.blurb,
+    icon: spot.icon,
+    lat: spot.lat,
+    lng: spot.lng,
+    created_by: spot.createdBy ?? null,
+    deleted: spot.deleted,
+    created_at: spot.createdAt,
+  });
+  if (error) throw error;
+  const after = await db.customSpots.get(spot.id);
+  return !after || after.updatedAt === stamp;
+}
+
+function pushOp(op: OutboxOp): Promise<boolean> {
+  if (op.type === 'upsertDish') return pushDish(op.dishId);
+  if (op.type === 'upsertSpot') return pushSpot(op.spotId);
+  return pushPhoto(op.photoId);
+}
+
 /** Drains the outbox in order. Throws on the first failure; caller classifies it. */
 export async function pushOutbox(): Promise<void> {
   for (let guard = 0; guard < 500; guard++) {
     const op = await db.outbox.orderBy('seq').first();
     if (!op) return;
-    const done = await pushPhoto(op.photoId);
+    const done = await pushOp(op);
     if (done) {
       await db.outbox.delete(op.seq!);
     } else {

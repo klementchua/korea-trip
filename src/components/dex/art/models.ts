@@ -251,4 +251,29 @@ export const MODELS: Record<string, Box[]> = {
     inlay(4, 4.6, 3.9, 4, 1.8, '#fbd28a'),
     ...steam(9.5, 4, 3.5),
   ],
+  plate: [
+    plate(1, 1, 10, 10),
+    b(3, 3, 1, 6, 6, 0.7, '#f7e6cf'),
+    inlay(4, 4, 1.75, 4, 4, '#e8c98b'),
+    inlay(5, 5, 1.8, 1.4, 1.4, GREEN),
+  ],
+  drink: [
+    b(3.5, 2.5, 0, 5, 5, 0.6, WHITE),
+    b(4, 3, 0.6, 4, 4, 5, '#f6e27a'),
+    b(4.3, 3.3, 5.2, 3.4, 3.4, 0.5, '#fff3b0'),
+    b(5.2, 3.9, 5.7, 1.6, 1.6, 1.6, '#f6e27a'),
+    b(2, 8, 1.2, 8, 1.2, 0.5, WOOD),
+  ],
+  dessert: [
+    plate(1, 1, 10, 10),
+    b(3, 3.5, 1, 6, 5, 1.6, '#f4c4d4'),
+    b(3.6, 4, 2.6, 4.8, 4, 1, '#fff'),
+    inlay(5, 5.2, 3.65, 2, 1.6, RED),
+    b(8.2, 2.2, 1, 1.4, 1.4, 1.6, '#6b3a1f'),
+  ],
 };
+
+const GENERIC_ART = ['plate', 'drink', 'dessert'];
+
+/** Picker order: generic stand-ins first, then the dishes that already have a model. */
+export const ART_IDS = [...GENERIC_ART, ...Object.keys(MODELS).filter((id) => !GENERIC_ART.includes(id))];

@@ -76,6 +76,116 @@
     background: linear-gradient(105deg, #f6c9d8 0%, #f3d0e4 52%, #e3cef2 100%);
   }
 
+  .city-token {
+    position: relative;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #2b1d3a;
+    cursor: pointer;
+  }
+
+  .city-token .city-hex {
+    position: absolute;
+    inset: 0;
+    width: 44px;
+    height: 44px;
+    margin: auto;
+  }
+
+  .city-token [data-role='count'] {
+    position: relative;
+    z-index: 1;
+    margin-top: -1px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .city-token .city-tick {
+    position: relative;
+    z-index: 1;
+    display: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -1px;
+  }
+
+  .city-token[data-complete='1'] .city-tick {
+    display: block;
+  }
+
+  .city-token[data-complete='1'] [data-role='count'] {
+    display: none;
+  }
+
+  .spot-pin {
+    position: relative;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #2b1d3a;
+    cursor: pointer;
+  }
+
+  .spot-pin .spot-hex {
+    position: absolute;
+    inset: 0;
+    width: 40px;
+    height: 40px;
+    margin: auto;
+  }
+
+  .spot-pin .spot-glyph {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    margin-top: -2px;
+  }
+
+  .spot-pin .spot-tick {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    z-index: 2;
+    width: 16px;
+    height: 16px;
+    background: #ffe27a;
+    display: none;
+  }
+
+  .spot-pin[data-collected='1'] .spot-tick {
+    display: block;
+  }
+
+  .spot-pin .spot-name {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    z-index: 1;
+    margin-top: -2px;
+    color: #2b1d3a;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    text-shadow:
+      0 0 3px #fff7fa,
+      0 0 3px #fff7fa,
+      0 0 3px #fff7fa;
+    pointer-events: none;
+  }
+
   .app-tabs {
     background: linear-gradient(180deg, #f3e4ee 0%, #e6d4ef 100%);
   }

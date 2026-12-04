@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { db, getMeta } from '../db/db';
-import { deletePhoto, setCaption } from '../db/photos';
+import { deletePhoto } from '../db/photos';
 import { useObjectUrl } from '../hooks/useObjectUrl';
 import { ensureFull } from '../sync/pull';
 import type { Photo, PhotoKind, PlayerId } from '../types';
+import { CaptionField } from './CaptionField';
 import { Icon } from './Icon';
 import { useBackClose } from './Sheet';
 
@@ -48,7 +49,6 @@ function Viewer({ photoId, onClose }: { photoId: string; onClose: () => void }) 
   const photo = useLiveQuery(() => db.photos.get(photoId), [photoId]);
   const me = useLiveQuery(() => getMeta<PlayerId>('player'), []);
   const [full, setFull] = useState<Blob>();
-  const [caption, setCaptionText] = useState<string>();
   const [confirm, setConfirm] = useState(false);
   const url = useObjectUrl(full ?? photo?.thumb ?? photo?.full);
 
@@ -60,24 +60,8 @@ function Viewer({ photoId, onClose }: { photoId: string; onClose: () => void }) 
     };
   }, [photoId]);
 
-  // save while typing (debounced) and on close, so a caption is never lost if blur doesn't fire
-  const captionRef = useRef(caption);
-  captionRef.current = caption;
-  useEffect(() => {
-    if (caption === undefined) return;
-    const t = window.setTimeout(() => void setCaption(photoId, caption), 600);
-    return () => window.clearTimeout(t);
-  }, [caption, photoId]);
-  useEffect(
-    () => () => {
-      if (captionRef.current !== undefined) void setCaption(photoId, captionRef.current);
-    },
-    [photoId],
-  );
-
   if (!photo) return null;
   const current = photo;
-  const text = caption ?? current.caption ?? '';
   const fullBlob = full ?? current.full;
 
   async function remove() {
@@ -120,54 +104,34 @@ function Viewer({ photoId, onClose }: { photoId: string; onClose: () => void }) 
       <div className="flex min-h-0 flex-1 items-center justify-center">
         {url && <img src={url} alt={current.caption ?? ''} className="max-h-full max-w-full object-contain" />}
       </div>
-      <div className="flex gap-2 p-3 pb-[calc(0.75rem+var(--safe-bottom))]">
-        <input
-          value={text}
-          onChange={(e) => setCaptionText(e.target.value)}
-          onBlur={() => caption !== undefined && void setCaption(photoId, caption)}
-          placeholder="Add a caption"
-          maxLength={120}
-          className="text-ink h-11 min-w-0 flex-1 bg-white px-3"
-        />
-        <button
-          onClick={() => void download()}
-          disabled={!fullBlob}
-          aria-label="Download photo"
-          className="grid size-11 shrink-0 place-items-center bg-white/15 disabled:opacity-40"
-        >
-          <Icon name="download" />
-        </button>
-        {current.takenBy === me &&
-          (confirm ? (
-            <button onClick={() => void remove()} className="bg-accent h-11 shrink-0 px-4 font-bold">
-              Delete?
-            </button>
-          ) : (
-            <button
-              onClick={() => setConfirm(true)}
-              aria-label="Delete photo"
-              className="grid size-11 shrink-0 place-items-center bg-white/15"
-            >
-              <Icon name="trash" />
-            </button>
-          ))}
+      <div className="flex flex-col gap-2 p-3 pb-[calc(0.75rem+var(--safe-bottom))]">
+        <div className="flex justify-end gap-2">
+          <button
+            onClick={() => void download()}
+            disabled={!fullBlob}
+            aria-label="Download photo"
+            className="grid size-11 shrink-0 place-items-center bg-white/15 disabled:opacity-40"
+          >
+            <Icon name="download" />
+          </button>
+          {current.takenBy === me &&
+            (confirm ? (
+              <button onClick={() => void remove()} className="bg-accent h-11 shrink-0 px-4 font-bold">
+                Delete?
+              </button>
+            ) : (
+              <button
+                onClick={() => setConfirm(true)}
+                aria-label="Delete photo"
+                className="grid size-11 shrink-0 place-items-center bg-white/15"
+              >
+                <Icon name="trash" />
+              </button>
+            ))}
+        </div>
+        <CaptionField photo={current} tone="dark" placeholder="Add a caption" />
       </div>
     </div>
-  );
-}
-
-export function PhotoGallery({ photos }: { photos: Photo[] }) {
-  const [openId, setOpenId] = useState<string>();
-  if (!photos.length) return null;
-  return (
-    <>
-      <div className="grid grid-cols-3 gap-2">
-        {photos.map((p) => (
-          <Thumb key={p.id} photo={p} onOpen={() => setOpenId(p.id)} />
-        ))}
-      </div>
-      {openId && <Viewer photoId={openId} onClose={() => setOpenId(undefined)} />}
-    </>
   );
 }
 

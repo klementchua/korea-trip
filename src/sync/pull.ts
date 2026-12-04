@@ -1,6 +1,6 @@
 import { canonicalPlayer } from '../data/players';
 import { db, enqueue, getMeta, setMeta } from '../db/db';
-import type { PlayerId, Photo } from '../types';
+import type { CityId, CustomDish, CustomSpot, PlayerId, Photo, SpotIconId } from '../types';
 import { BUCKET, supabase } from './supabase';
 
 interface PhotoRow {
@@ -27,7 +27,37 @@ interface DeletionRow {
   deleted_at: string;
 }
 
-async function fetchAll<T extends { updated_at: string }>(table: 'photos', since: string): Promise<T[]> {
+interface DishRow {
+  id: string;
+  name_en: string;
+  name_ko: string;
+  description: string;
+  art_id: string;
+  created_by: string | null;
+  deleted: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface SpotRow {
+  id: string;
+  city_id: CityId;
+  name: string;
+  name_ko: string;
+  blurb: string;
+  icon: SpotIconId;
+  lat: number;
+  lng: number;
+  created_by: string | null;
+  deleted: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+async function fetchAll<T extends { updated_at: string }>(
+  table: 'photos' | 'custom_dishes' | 'custom_spots',
+  since: string,
+): Promise<T[]> {
   const sb = supabase!;
   const out: T[] = [];
   let from = since;
@@ -69,12 +99,19 @@ export async function pullDelta(): Promise<void> {
   const cursor = (await getMeta<string>('cursor')) ?? '1970-01-01T00:00:00Z';
   const since = new Date(Math.max(0, new Date(cursor).getTime() - OVERLAP_MS)).toISOString();
 
-  const [photoRows, deletions] = await Promise.all([fetchAll<PhotoRow>('photos', since), fetchDeletions(since)]);
+  const [photoRows, deletions, dishRows, spotRows] = await Promise.all([
+    fetchAll<PhotoRow>('photos', since),
+    fetchDeletions(since),
+    fetchAll<DishRow>('custom_dishes', since),
+    fetchAll<SpotRow>('custom_spots', since),
+  ]);
   const me = await getMeta<PlayerId>('player');
 
-  await db.transaction('rw', db.photos, db.outbox, async () => {
+  await db.transaction('rw', db.photos, db.customDishes, db.customSpots, db.outbox, async () => {
     const pending = await db.outbox.toArray();
-    const pendingPhotos = new Set(pending.map((o) => o.photoId));
+    const pendingPhotos = new Set(pending.flatMap((o) => (o.type === 'upsertPhoto' ? [o.photoId] : [])));
+    const pendingDishes = new Set(pending.flatMap((o) => (o.type === 'upsertDish' ? [o.dishId] : [])));
+    const pendingSpots = new Set(pending.flatMap((o) => (o.type === 'upsertSpot' ? [o.spotId] : [])));
 
     const photos: Photo[] = [];
     for (const r of photoRows) {
@@ -123,12 +160,53 @@ export async function pullDelta(): Promise<void> {
       if (pendingPhotos.has(d.id)) continue;
       await db.photos.delete(d.id);
     }
+
+    const dishes: CustomDish[] = [];
+    for (const r of dishRows) {
+      if (pendingDishes.has(r.id)) continue;
+      dishes.push({
+        id: r.id,
+        nameEn: r.name_en,
+        nameKo: r.name_ko,
+        description: r.description,
+        artId: r.art_id,
+        custom: true,
+        createdBy: r.created_by ? canonicalPlayer(r.created_by as PlayerId) : undefined,
+        deleted: r.deleted,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      });
+    }
+    await db.customDishes.bulkPut(dishes);
+
+    const spots: CustomSpot[] = [];
+    for (const r of spotRows) {
+      if (pendingSpots.has(r.id)) continue;
+      spots.push({
+        id: r.id,
+        cityId: r.city_id,
+        name: r.name,
+        nameKo: r.name_ko,
+        blurb: r.blurb,
+        icon: r.icon,
+        lat: r.lat,
+        lng: r.lng,
+        custom: true,
+        createdBy: r.created_by ? canonicalPlayer(r.created_by as PlayerId) : undefined,
+        deleted: r.deleted,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      });
+    }
+    await db.customSpots.bulkPut(spots);
   });
 
-  const newest = [...photoRows.map((r) => r.updated_at), ...deletions.map((d) => d.deleted_at)].reduce(
-    (m, t) => (t > m ? t : m),
-    cursor,
-  );
+  const newest = [
+    ...photoRows.map((r) => r.updated_at),
+    ...deletions.map((d) => d.deleted_at),
+    ...dishRows.map((r) => r.updated_at),
+    ...spotRows.map((r) => r.updated_at),
+  ].reduce((m, t) => (t > m ? t : m), cursor);
   await setMeta('cursor', newest);
 
   await backfillThumbs();

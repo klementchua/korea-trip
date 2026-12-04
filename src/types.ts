@@ -14,14 +14,52 @@ export interface Dish {
   dare?: boolean;
 }
 
+/** A dish someone added on the trip, synced to the other phones. */
+export interface CustomDish extends Dish {
+  custom: true;
+  createdBy?: PlayerId;
+  deleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SpotIconId =
+  | 'cathedral'
+  | 'palace'
+  | 'shrine'
+  | 'temple'
+  | 'gate'
+  | 'fortress'
+  | 'museum'
+  | 'tower'
+  | 'market'
+  | 'fish'
+  | 'campus'
+  | 'observatory'
+  | 'pond'
+  | 'books'
+  | 'memorial'
+  | 'port'
+  | 'grove';
+
 export interface Spot {
   id: string;
   cityId: CityId;
   name: string;
   nameKo: string;
   blurb: string;
+  icon: SpotIconId;
   lat: number;
   lng: number;
+}
+
+/** A place someone added on the trip, synced to the other phones. */
+export interface CustomSpot extends Spot {
+  custom: true;
+  createdBy?: PlayerId;
+  deleted: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CityDef {
@@ -52,4 +90,7 @@ export interface Photo {
   full?: Blob;
 }
 
-export type OutboxOp = { seq?: number; type: 'upsertPhoto'; photoId: string };
+export type OutboxOp =
+  | { seq?: number; type: 'upsertPhoto'; photoId: string }
+  | { seq?: number; type: 'upsertDish'; dishId: string }
+  | { seq?: number; type: 'upsertSpot'; spotId: string };
