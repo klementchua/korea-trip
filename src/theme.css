@@ -1,0 +1,160 @@
+@import 'tailwindcss';
+@import '@fontsource/space-grotesk/400.css';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/700.css';
+
+@theme {
+  --font-sans: 'Space Grotesk', system-ui, sans-serif;
+  --color-ink: #2b1d3a;
+  --color-muted: #6b5878;
+  --color-page: #fff7fa;
+  --color-accent: #b5285f;
+  --color-sun: #ffe27a;
+  --color-seoul-1: #f6c9d8;
+  --color-seoul-2: #f2b8cc;
+  --color-seoul-3: #f8d6e2;
+  --color-plum-1: #9a6fb0;
+  --color-plum-2: #8a5fa3;
+  --animate-zoom-in: zoom-in 0.25s ease-out both;
+  --animate-pop: pop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  --animate-stamp: stamp 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+  --animate-sheet-up: sheet-up 0.28s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+
+:root {
+  /* overridden per city on the maps screen */
+  --city-1: #f6c9d8;
+  --city-2: #f2b8cc;
+  --city-3: #f8d6e2;
+  --city-water: #efe4f5;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    background:
+      radial-gradient(78% 32% at 100% 0%, #f6c9d8 0%, transparent 62%),
+      radial-gradient(85% 38% at 0% 100%, #dcc6ee 0%, transparent 64%),
+      #fff7fa;
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  /* chunky low-poly corners */
+  .chunk {
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+
+  .btn-press:active {
+    transform: translate(2px, 2px);
+  }
+
+  .app-header {
+    background: linear-gradient(105deg, #f6c9d8 0%, #f3d0e4 52%, #e3cef2 100%);
+  }
+
+  .app-tabs {
+    background: linear-gradient(180deg, #f3e4ee 0%, #e6d4ef 100%);
+  }
+
+
+  .animate-flip {
+    animation: flip 0.7s ease-in-out both;
+  }
+
+}
+
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.3);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(3) rotate(-24deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.88) rotate(-12deg);
+  }
+  80% {
+    transform: scale(1.06) rotate(-15deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-14deg);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes flip {
+  0% {
+    transform: perspective(400px) rotateY(0);
+  }
+  50% {
+    transform: perspective(400px) rotateY(90deg) scale(1.1);
+  }
+  100% {
+    transform: perspective(400px) rotateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
