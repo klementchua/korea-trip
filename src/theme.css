@@ -186,6 +186,11 @@
     pointer-events: none;
   }
 
+  /* zoomed out past the city level, names just pile up */
+  [data-far='1'] .spot-pin .spot-name {
+    display: none;
+  }
+
   .app-tabs {
     background: linear-gradient(180deg, #f3e4ee 0%, #e6d4ef 100%);
   }

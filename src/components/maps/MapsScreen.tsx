@@ -72,7 +72,7 @@ export function MapsScreen() {
       ) : (
         <CityView
           cityId={view}
-          spots={spots.filter((s) => s.cityId === view)}
+          spots={spots}
           progress={progress[view]}
           collected={set}
           onBack={() => go('korea')}

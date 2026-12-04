@@ -15,6 +15,9 @@ interface Props {
 
 const FIT = { padding: { top: 64, bottom: 96, left: 56, right: 72 }, maxZoom: 14, pitch: 28 };
 
+/** Below this zoom pin names are hidden so other cities don't turn into a text pile. */
+const FAR_ZOOM = 9.5;
+
 function boundsOf(spots: Spot[]) {
   const bounds = new LngLatBounds();
   for (const s of spots) bounds.extend([s.lng, s.lat]);
@@ -37,12 +40,14 @@ export function CityBoard({ cityId, spots, collected, onOpenSpot }: Props) {
   const openRef = useRef(onOpenSpot);
   spotsRef.current = spots;
   openRef.current = onOpenSpot;
+  // every pin in Korea stays on the map; the city only decides where the camera starts
+  const focusSpots = () => spotsRef.current.filter((s) => s.cityId === cityId);
 
   useEffect(() => {
     const el = host.current;
     if (!el) return;
     const city = CITY_BY_ID[cityId];
-    const bounds = boundsOf(spotsRef.current);
+    const bounds = boundsOf(focusSpots());
     boundsRef.current = bounds.isEmpty() ? null : bounds;
 
     const map = new MapLibreMap({
@@ -59,6 +64,11 @@ export function CityBoard({ cityId, spots, collected, onOpenSpot }: Props) {
     });
     map.touchZoomRotate.disableRotation();
     map.on('load', () => map.resize());
+    const syncFar = () => {
+      el.dataset.far = map.getZoom() < FAR_ZOOM ? '1' : '0';
+    };
+    map.on('zoom', syncFar);
+    map.on('load', syncFar);
     mapRef.current = map;
 
     return () => {
@@ -75,12 +85,7 @@ export function CityBoard({ cityId, spots, collected, onOpenSpot }: Props) {
     markerRefs.current = [];
     markers.current.clear();
 
-    const list = spotsRef.current;
-    const bounds = boundsOf(list);
-    boundsRef.current = bounds.isEmpty() ? null : bounds;
-    if (!bounds.isEmpty()) map.fitBounds(bounds, { ...FIT, duration: 0 });
-
-    for (const spot of list) {
+    for (const spot of spotsRef.current) {
       const button = createSpotMarker(spot.icon, SHORT_LABELS[spot.id] ?? spot.name);
       button.addEventListener('click', () => openRef.current(spot));
       const marker = new Marker({ element: button, anchor: 'center' }).setLngLat([spot.lng, spot.lat]).addTo(map);
@@ -94,6 +99,18 @@ export function CityBoard({ cityId, spots, collected, onOpenSpot }: Props) {
       markers.current.clear();
     };
   }, [spotKey]);
+
+  const focusKey = spots
+    .filter((s) => s.cityId === cityId)
+    .map((s) => `${s.id}:${s.lng},${s.lat}`)
+    .join('|');
+  useEffect(() => {
+    const map = mapRef.current;
+    const bounds = boundsOf(focusSpots());
+    boundsRef.current = bounds.isEmpty() ? null : bounds;
+    if (map && !bounds.isEmpty()) map.fitBounds(bounds, { ...FIT, duration: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
 
   const collectedKey = [...collected].sort().join('\n');
   useEffect(() => {
