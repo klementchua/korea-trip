@@ -10,7 +10,17 @@ async function pushPhoto(photoId: string): Promise<boolean> {
   if (!photo) return true;
   const stamp = photo.updatedAt;
 
-  if (!photo.deleted && !photo.uploaded) {
+  if (photo.deleted) {
+    // files first: the storage policy checks the row is still yours
+    const removed = await sb.storage.from(BUCKET).remove([photoPath(photo.id), thumbPath(photo.id)]);
+    if (removed.error) throw removed.error;
+    const { error } = await sb.from('photos').delete().eq('id', photo.id);
+    if (error) throw error;
+    await db.photos.delete(photo.id);
+    return true;
+  }
+
+  if (!photo.uploaded) {
     if (!photo.full || !photo.thumb) return true; // nothing to upload, drop op
     const opts = { upsert: true, contentType: 'image/jpeg' };
     const a = await sb.storage.from(BUCKET).upload(photoPath(photo.id), photo.full, opts);
@@ -28,7 +38,7 @@ async function pushPhoto(photoId: string): Promise<boolean> {
     caption: photo.caption ?? null,
     taken_by: photo.takenBy ?? null,
     eaters: photo.eaters ?? [],
-    deleted: photo.deleted,
+    deleted: false,
     created_at: photo.createdAt,
   });
   if (error) throw error;

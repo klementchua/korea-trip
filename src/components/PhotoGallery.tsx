@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
-import { db } from '../db/db';
+import { db, getMeta } from '../db/db';
 import { deletePhoto, setCaption } from '../db/photos';
 import { useObjectUrl } from '../hooks/useObjectUrl';
 import { ensureFull } from '../sync/pull';
-import type { Photo, PhotoKind } from '../types';
+import type { Photo, PhotoKind, PlayerId } from '../types';
 import { Icon } from './Icon';
 import { useBackClose } from './Sheet';
 
@@ -46,6 +46,7 @@ function Thumb({ photo, onOpen }: { photo: Photo; onOpen: () => void }) {
 function Viewer({ photoId, onClose }: { photoId: string; onClose: () => void }) {
   useBackClose(onClose);
   const photo = useLiveQuery(() => db.photos.get(photoId), [photoId]);
+  const me = useLiveQuery(() => getMeta<PlayerId>('player'), []);
   const [full, setFull] = useState<Blob>();
   const [caption, setCaptionText] = useState<string>();
   const [confirm, setConfirm] = useState(false);
@@ -136,19 +137,20 @@ function Viewer({ photoId, onClose }: { photoId: string; onClose: () => void }) 
         >
           <Icon name="download" />
         </button>
-        {confirm ? (
-          <button onClick={() => void remove()} className="bg-accent h-11 shrink-0 px-4 font-bold">
-            Delete?
-          </button>
-        ) : (
-          <button
-            onClick={() => setConfirm(true)}
-            aria-label="Delete photo"
-            className="grid size-11 shrink-0 place-items-center bg-white/15"
-          >
-            <Icon name="trash" />
-          </button>
-        )}
+        {current.takenBy === me &&
+          (confirm ? (
+            <button onClick={() => void remove()} className="bg-accent h-11 shrink-0 px-4 font-bold">
+              Delete?
+            </button>
+          ) : (
+            <button
+              onClick={() => setConfirm(true)}
+              aria-label="Delete photo"
+              className="grid size-11 shrink-0 place-items-center bg-white/15"
+            >
+              <Icon name="trash" />
+            </button>
+          ))}
       </div>
     </div>
   );

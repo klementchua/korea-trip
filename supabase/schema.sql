@@ -95,6 +95,14 @@ create table public.photos (
 create index on public.photos (updated_at);
 create index on public.dex_entries (updated_at);
 
+-- the photos row is removed; this is only so other phones learn the id is gone
+create table public.photo_deletions (
+  id uuid primary key,
+  taken_by text,
+  deleted_at timestamptz not null default now()
+);
+create index on public.photo_deletions (deleted_at);
+
 -- server clock is the pull cursor, clients can't spoof it
 create function private.touch_updated_at() returns trigger
 language plpgsql set search_path = ''
@@ -109,14 +117,57 @@ create trigger dex_entries_touch before insert or update on public.dex_entries
 create trigger photos_touch before insert or update on public.photos
   for each row execute function private.touch_updated_at();
 
+-- who the signed-in member is; used so only they can delete a photo they took
+create function private.my_player() returns text
+language sql stable security definer set search_path = ''
+as $$ select player from public.trip_members where user_id = (select auth.uid()) $$;
+
+revoke all on function private.my_player() from public;
+grant execute on function private.my_player() to authenticated;
+
+create function private.guard_photo_owner() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.taken_by is distinct from (select private.my_player()) then
+      raise exception 'taken_by must be you';
+    end if;
+    return new;
+  end if;
+  if (new.taken_by is distinct from old.taken_by or new.deleted is distinct from old.deleted)
+     and old.taken_by is distinct from (select private.my_player()) then
+    raise exception 'only the taker can delete this photo';
+  end if;
+  return new;
+end $$;
+
+create trigger photos_owner before insert or update on public.photos
+  for each row execute function private.guard_photo_owner();
+
+create function private.record_photo_deletion() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.photo_deletions (id, taken_by) values (old.id, old.taken_by)
+  on conflict (id) do update set taken_by = excluded.taken_by, deleted_at = now();
+  return old;
+end $$;
+
+create trigger photos_record_delete after delete on public.photos
+  for each row execute function private.record_photo_deletion();
+
 -- ---------------------------------------------------------------- RLS + grants
 alter table public.trip_members enable row level security;
 alter table public.dex_entries enable row level security;
 alter table public.photos enable row level security;
+alter table public.photo_deletions enable row level security;
 
-revoke all on public.trip_members, public.dex_entries, public.photos from anon, authenticated;
+revoke all on public.trip_members, public.dex_entries, public.photos, public.photo_deletions from anon, authenticated;
 grant select on public.trip_members to authenticated;
-grant select, insert, update on public.dex_entries, public.photos to authenticated;
+grant select, insert, update, delete on public.photos to authenticated;
+grant select, insert, update on public.dex_entries to authenticated;
+grant select on public.photo_deletions to authenticated;
 
 create policy "read own membership" on public.trip_members
   for select to authenticated using ((select auth.uid()) = user_id);
@@ -136,6 +187,11 @@ create policy "members insert photos" on public.photos
 create policy "members update photos" on public.photos
   for update to authenticated
   using ((select private.is_member())) with check ((select private.is_member()));
+create policy "owner deletes photos" on public.photos
+  for delete to authenticated
+  using (taken_by = (select private.my_player()));
+create policy "members read photo deletions" on public.photo_deletions
+  for select to authenticated using ((select private.is_member()));
 
 -- ---------------------------------------------------------------- storage
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -151,3 +207,20 @@ create policy "members update photos bucket" on storage.objects
   for update to authenticated
   using (bucket_id = 'photos' and (select private.is_member()))
   with check (bucket_id = 'photos' and (select private.is_member()));
+create policy "owner deletes photos bucket" on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'photos'
+    and (
+      exists (
+        select 1 from public.photos p
+        where p.taken_by = (select private.my_player())
+          and (name = p.id::text || '.jpg' or name = p.id::text || '_t.jpg')
+      )
+      or exists (
+        select 1 from public.photo_deletions d
+        where d.taken_by = (select private.my_player())
+          and (name = d.id::text || '.jpg' or name = d.id::text || '_t.jpg')
+      )
+    )
+  );

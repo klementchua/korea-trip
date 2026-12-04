@@ -105,7 +105,9 @@ export async function setCaption(id: string, caption: string): Promise<void> {
 
 export async function deletePhoto(id: string): Promise<void> {
   const photo = await db.photos.get(id);
-  if (!photo) return;
+  const me = await getMeta<PlayerId>('player');
+  // only the person who took it; push then removes the server row and the files
+  if (!photo || photo.deleted || !me || photo.takenBy !== me) return;
   await db.transaction('rw', db.photos, db.outbox, async () => {
     if (!photo.uploaded) {
       // never reached the server: forget it entirely

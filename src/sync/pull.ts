@@ -1,5 +1,5 @@
 import { canonicalPlayer } from '../data/players';
-import { db, getMeta, setMeta } from '../db/db';
+import { db, enqueue, getMeta, setMeta } from '../db/db';
 import type { PlayerId, Photo } from '../types';
 import { BUCKET, supabase } from './supabase';
 
@@ -21,6 +21,12 @@ const PAGE = 500;
 /** servers stamp updated_at with transaction start time, so overlap the window a little */
 const OVERLAP_MS = 15_000;
 
+interface DeletionRow {
+  id: string;
+  taken_by: string | null;
+  deleted_at: string;
+}
+
 async function fetchAll<T extends { updated_at: string }>(table: 'photos', since: string): Promise<T[]> {
   const sb = supabase!;
   const out: T[] = [];
@@ -40,11 +46,31 @@ async function fetchAll<T extends { updated_at: string }>(table: 'photos', since
   }
 }
 
+async function fetchDeletions(since: string): Promise<DeletionRow[]> {
+  const sb = supabase!;
+  const out: DeletionRow[] = [];
+  let from = since;
+  for (;;) {
+    const { data, error } = await sb
+      .from('photo_deletions')
+      .select('id, taken_by, deleted_at')
+      .gt('deleted_at', from)
+      .order('deleted_at', { ascending: true })
+      .limit(PAGE);
+    if (error) throw error;
+    const rows = (data ?? []) as DeletionRow[];
+    out.push(...rows);
+    if (rows.length < PAGE) return out;
+    from = rows[rows.length - 1].deleted_at;
+  }
+}
+
 export async function pullDelta(): Promise<void> {
   const cursor = (await getMeta<string>('cursor')) ?? '1970-01-01T00:00:00Z';
   const since = new Date(Math.max(0, new Date(cursor).getTime() - OVERLAP_MS)).toISOString();
 
-  const photoRows = await fetchAll<PhotoRow>('photos', since);
+  const [photoRows, deletions] = await Promise.all([fetchAll<PhotoRow>('photos', since), fetchDeletions(since)]);
+  const me = await getMeta<PlayerId>('player');
 
   await db.transaction('rw', db.photos, db.outbox, async () => {
     const pending = await db.outbox.toArray();
@@ -53,27 +79,56 @@ export async function pullDelta(): Promise<void> {
     const photos: Photo[] = [];
     for (const r of photoRows) {
       if (pendingPhotos.has(r.id)) continue;
+      const takenBy = r.taken_by ? canonicalPlayer(r.taken_by as PlayerId) : undefined;
+      // an older client only flipped the flag; the taker's phone finishes the real delete
+      if (r.deleted) {
+        if (takenBy && takenBy === me) {
+          await db.photos.put({
+            id: r.id,
+            kind: r.kind,
+            refId: r.ref_id,
+            caption: r.caption ?? undefined,
+            takenBy,
+            eaters: (r.eaters ?? []).map((e) => canonicalPlayer(e as PlayerId)),
+            deleted: true,
+            createdAt: r.created_at,
+            updatedAt: r.updated_at,
+            uploaded: true,
+          });
+          await enqueue({ type: 'upsertPhoto', photoId: r.id });
+        } else {
+          await db.photos.delete(r.id);
+        }
+        continue;
+      }
       const prev = await db.photos.get(r.id);
       photos.push({
         id: r.id,
         kind: r.kind,
         refId: r.ref_id,
         caption: r.caption ?? undefined,
-        takenBy: r.taken_by ? canonicalPlayer(r.taken_by as PlayerId) : undefined,
+        takenBy,
         eaters: (r.eaters ?? []).map((e) => canonicalPlayer(e as PlayerId)),
-        deleted: r.deleted,
+        deleted: false,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
         uploaded: true,
-        thumb: r.deleted ? undefined : prev?.thumb,
-        full: r.deleted ? undefined : prev?.full,
+        thumb: prev?.thumb,
+        full: prev?.full,
       });
     }
     await db.photos.bulkPut(photos);
 
+    for (const d of deletions) {
+      if (pendingPhotos.has(d.id)) continue;
+      await db.photos.delete(d.id);
+    }
   });
 
-  const newest = photoRows.reduce((m, r) => (r.updated_at > m ? r.updated_at : m), cursor);
+  const newest = [...photoRows.map((r) => r.updated_at), ...deletions.map((d) => d.deleted_at)].reduce(
+    (m, t) => (t > m ? t : m),
+    cursor,
+  );
   await setMeta('cursor', newest);
 
   await backfillThumbs();
